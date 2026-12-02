@@ -25,7 +25,8 @@ npx wrangler deploy --name "$NAME" \
   --var "SITE_URL:$URL" \
   --var "SUPABASE_URL:https://$PROJECT.supabase.co" \
   --var "SUPABASE_PUBLISHABLE_KEY:$PUBLISHABLE" \
-  --var "TURNSTILE_SITE_KEY:1x00000000000000000000AA"
+  --var "TURNSTILE_SITE_KEY:1x00000000000000000000AA" \
+  --var "NOINDEX:1"
 
 # Cloudflare's documented test secret: it accepts every token. Preview only.
 printf '%s' '1x0000000000000000000000000000000AA' | npx wrangler secret put TURNSTILE_SECRET_KEY --name "$NAME"

@@ -1,0 +1,23 @@
+---
+// Nigeria's open debate in four steps. People swipe it themselves: no auto-rotation.
+const steps = [
+  ['1', 'You ask', 'Suggest a question for the candidates, in English or Pidgin.'],
+  ['2', 'Nigeria picks', 'Add your name to the questions you want answered. The most-asked rise to the top.'],
+  ['3', 'Every candidate gets the same questions', 'Same questions, same day, same deadline. Questions for one candidate come after.'],
+  ['4', 'You see who answers', 'Answers appear here in text, voice or video. No answer shows as an empty chair.'],
+];
+---
+<section class="explainer" aria-labelledby="explainer-heading" data-explainer>
+  <p class="explainer-kicker">Nigeria's open debate</p>
+  <h1 id="explainer-heading">In a TV debate, a few people choose the questions and candidates can stay away. Here, you choose them, and everyone sees who answers.</h1>
+  <ol class="steps" aria-label="How it works">
+    {steps.map(([n, title, body]) => (
+      <li class="step card">
+        <span class="step-n" aria-hidden="true">{n}</span>
+        <h2>{title}</h2>
+        <p>{body}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="steps-hint" aria-hidden="true">Swipe to see how it works →</p>
+</section>

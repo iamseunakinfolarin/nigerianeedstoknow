@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import BrandMark from '../components/BrandMark.astro';
 import { config } from '../lib/config';
+import { env } from 'cloudflare:workers';
 
 interface Props {
   title?: string;
@@ -38,7 +39,7 @@ const canonical = `${site}${path}`;
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2.5C8.54 2.5 2.5 7.9 2.5 14.56c0 3.78 1.95 7.15 5 9.37L6.2 29.5l6.36-3.37c1.1.22 2.25.34 3.44.34 7.46 0 13.5-5.4 13.5-11.91S23.46 2.5 16 2.5Z%22 fill=%22%230a6b4b%22/%3E%3Cpath d=%22M12.6 11.4a3.55 3.55 0 1 1 5.22 3.13c-1.13.6-1.82 1.36-1.82 2.45v.62%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%2221.4%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E" type="image/svg+xml" />
     <meta name="theme-color" content="#0a6b4b" />
-    {noindex && <meta name="robots" content="noindex" />}
+    {(noindex || (env as any).NOINDEX === '1') && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:site_name" content={name} />
     <meta property="og:type" content="website" />

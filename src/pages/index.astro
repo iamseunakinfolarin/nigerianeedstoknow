@@ -3,9 +3,12 @@ import Base from '../layouts/Base.astro';
 import QuestionCard from '../components/QuestionCard.astro';
 import Deadline from '../components/Deadline.astro';
 import LiveCounts from '../components/LiveCounts.astro';
+import Explainer from '../components/Explainer.astro';
+import CandidateRows from '../components/CandidateRows.astro';
+import { getCandidateRows } from '../lib/candidates';
 import { getBoard } from '../lib/db';
 
-const board = await getBoard();
+const [board, levels] = await Promise.all([getBoard(), getCandidateRows()]);
 if (!board) {
   return new Response('No open race', { status: 503 });
 }
@@ -13,32 +16,22 @@ const { race, questions, demoted } = board;
 const open = race.status === 'open' && new Date(race.handover_at).getTime() > Date.now();
 ---
 <Base>
-  <section class="hero">
-    <h1>
-      <span>Ask the 2027 candidates.</span>
-      <span>Add your name.</span>
-      <span>See who answers.</span>
-    </h1>
-    <p class="lede">
-      The questions with the most names go to every presidential candidate. Their answers
-      will be published here. So will their silence.
-    </p>
+  <Explainer />
+  <Deadline handoverAt={race.handover_at} />
+  <div class="hero-actions">
+    {open && <a class="btn btn-primary" href="/ask">Ask a question</a>}
+    <form class="search" action="/search" role="search">
+      <label class="visually-hidden" for="search-q">Search questions</label>
+      <input id="search-q" type="search" name="q" placeholder="Search questions" autocomplete="off" />
+      <button class="btn btn-quiet btn-small" type="submit">Search</button>
+    </form>
+  </div>
 
-    <Deadline handoverAt={race.handover_at} />
-
-    <div class="hero-actions">
-      {open && <a class="btn btn-primary" href="/ask">Ask a question</a>}
-      <form class="search" action="/search" role="search">
-        <label class="visually-hidden" for="search-q">Search questions</label>
-        <input id="search-q" type="search" name="q" placeholder="Search questions" autocomplete="off" />
-        <button class="btn btn-quiet btn-small" type="submit">Search</button>
-      </form>
-    </div>
-  </section>
+  <CandidateRows levels={levels} />
 
   <div class="section-head">
     <h2>What Nigeria is asking</h2>
-    <p>Presidential race</p>
+    <p>Questions for every presidential candidate</p>
   </div>
 
   {questions.length > 0 ? (

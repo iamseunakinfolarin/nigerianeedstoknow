@@ -1,0 +1,22 @@
+---
+import { STATUS_LABEL, type QuestionBox, type Status } from '../lib/candidates';
+import { formatCount } from '../lib/format';
+interface Props { items: QuestionBox[]; status: Status }
+const { items, status } = Astro.props;
+---
+{items.length === 0 ? <p class="card empty">No questions yet.</p> : (
+  <ul class="boxes">
+    {items.map((q) => (
+      <li class={`box card box-${status}`}>
+        <a href={`/q/${q.id}`} class="box-link">
+          <span class="box-top">
+            {q.topic && <span class="box-topic">{q.topic}</span>}
+            <span class={`pill pill-${status}`}>{STATUS_LABEL[status]}</span>
+          </span>
+          <span class="box-text">{q.text}</span>
+          <span class="box-count">{formatCount(q.backing_count)} asking</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

@@ -1,0 +1,53 @@
+---
+import Avatar from './Avatar.astro';
+import { LEVELS, partyShort, raceStatus, STATUS_LABEL, type LevelRow } from '../lib/candidates';
+interface Props { levels: LevelRow[] }
+const byType = new Map(Astro.props.levels.map((l) => [l.type, l]));
+---
+<section class="levels" aria-label="Candidates by office">
+  {LEVELS.map((level) => {
+    const data = byType.get(level.type);
+    const races = data?.races ?? [];
+    return (
+      <section class="level">
+        <div class="section-head">
+          <h2>{level.label}</h2>
+          {races.length > 0 && level.type === 'presidential' && (
+            <p>{races[0].candidates.length} candidates · swipe →</p>
+          )}
+        </div>
+        {races.length === 0 ? (
+          <p class="row-empty card">Candidate lists for this level are being added.</p>
+        ) : races.map((race) => {
+          const status = raceStatus(race.handover_at);
+          return (
+            <>
+              {race.state_code && <p class="row-sub">{race.state_code}{race.district ? `, ${race.district}` : ''}</p>}
+              <ul class="row">
+                {race.candidates.map((c) => (
+                  <li class="cand card">
+                    <a href={`/c/${c.id}`} class="cand-link">
+                      <Avatar name={c.name} photo={c.photo_url} />
+                      <span class="cand-name">{c.name}</span>
+                    </a>
+                    <span class="cand-party">{partyShort(c.party)}{c.is_incumbent && <span class="tag tag-incumbent">Incumbent</span>}</span>
+                    <span class="squares" title={`5 shared questions: ${STATUS_LABEL[status]}`}>
+                      {[1, 2, 3, 4, 5].map(() => <span class={`sq sq-${status}`}></span>)}
+                    </span>
+                    {c.single_questions > 0 && <span class="cand-extra">+{c.single_questions} for them</span>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
+        })}
+      </section>
+    );
+  })}
+  <p class="legend">
+    <span><span class="sq sq-not_sent"></span> Not sent yet</span>
+    <span><span class="sq sq-waiting"></span> Waiting</span>
+    <span><span class="sq sq-answered"></span> Answered</span>
+    <span><span class="sq sq-no_answer"></span> No answer by deadline</span>
+  </p>
+</section>

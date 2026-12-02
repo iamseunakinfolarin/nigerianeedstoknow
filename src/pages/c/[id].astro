@@ -1,0 +1,70 @@
+---
+import Base from '../../layouts/Base.astro';
+import Avatar from '../../components/Avatar.astro';
+import QuestionGrid from '../../components/QuestionGrid.astro';
+import { getCandidatePage, partyShort, raceStatus, LEVELS } from '../../lib/candidates';
+import { lagosDayName, lagosDate } from '../../lib/format';
+
+const id = Number(Astro.params.id);
+const data = Number.isSafeInteger(id) && id > 0 ? await getCandidatePage(id) : null;
+if (!data) return Astro.rewrite('/404');
+const { candidate: c, race, promises, shared, single } = data;
+const status = raceStatus(race.handover_at);
+const level = LEVELS.find((l) => l.type === race.type)?.label ?? race.type;
+const counts = {
+  total: shared.length + single.length,
+  answered: 0,
+  outstanding: status === 'not_sent' ? 0 : shared.length + single.length,
+};
+---
+<Base title={c.name} description={`${c.name}, ${c.party}. The questions Nigerians are asking and their answers.`} path={`/c/${c.id}`}>
+  <article class="profile">
+    <header class="profile-head">
+      <Avatar name={c.name} photo={c.photo_url} size={88} />
+      <div>
+        <p class="eyebrow">{level}{race.state_code ? `, ${race.state_code}` : ''}</p>
+        <h1>{c.name}</h1>
+        <p class="profile-party">{c.party}{c.is_incumbent && <span class="tag tag-incumbent">Incumbent</span>}</p>
+        {c.running_mate && <p class="hint" style="text-align:left;margin:4px 0 0">Running mate: {c.running_mate}</p>}
+      </div>
+    </header>
+    {c.photo_url && c.photo_credit && <p class="credit">Photo: {c.photo_credit}</p>}
+
+    <section class="stats card" aria-label="Question statistics">
+      <div><strong>{counts.total}</strong><span>questions</span></div>
+      <div><strong>{counts.answered}</strong><span>answered</span></div>
+      <div><strong>{counts.outstanding}</strong><span>outstanding</span></div>
+    </section>
+    {status === 'not_sent' && (
+      <p class="notice">Questions are sent on {lagosDayName(race.handover_at)}. Until then, these are the ones that would go if names closed now.</p>
+    )}
+
+    <section class="card panel">
+      <h2>About</h2>
+      {c.bio ? <p>{c.bio}</p> : <p class="muted">A short biography is being researched.</p>}
+      {c.bio_source_url && <p class="hint" style="text-align:left;margin:0">Source: <a href={c.bio_source_url} rel="noopener" target="_blank">{new URL(c.bio_source_url).hostname}</a></p>}
+      {c.disclosure_note && <p class="notice notice-warn" style="margin:12px 0 0"><strong>Disclosure</strong>{c.disclosure_note}</p>}
+    </section>
+
+    <section class="card panel">
+      <h2>Promises on record</h2>
+      {promises.length === 0 ? <p class="muted">Past campaign promises are being researched. Each will link to where it was said.</p> : (
+        <ul class="promises">
+          {promises.map((p) => (
+            <li><p>{p.promise}</p><span class="hint">{p.made_on ? lagosDate(p.made_on) + ', ' : ''}<a href={p.source_url} rel="noopener" target="_blank">{p.source_name}</a></span></li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <h2 class="boxes-title">Questions for every {({presidential:'presidential',senate:'Senate',house_of_reps:'House of Representatives',governorship:'governorship',state_assembly:'House of Assembly',lga_chair:'chairmanship'} as Record<string,string>)[race.type] ?? ''} candidate</h2>
+    <QuestionGrid items={shared} status={status} />
+
+    {single.length > 0 && (
+      <>
+        <h2 class="boxes-title">Questions for {c.name} only</h2>
+        <QuestionGrid items={single} status={status} />
+      </>
+    )}
+  </article>
+</Base>
