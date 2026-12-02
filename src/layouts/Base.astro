@@ -19,8 +19,8 @@ const {
   title,
   description = 'Ask the 2027 candidates. Add your name. See who answers.',
   path = Astro.url.pathname,
-  image,
-  imageAlt,
+  image = `${site}/og/home.png`,
+  imageAlt = 'Nigeria Wants to Know: ask the 2027 candidates, add your name, see who answers.',
   noindex = false,
 } = Astro.props;
 

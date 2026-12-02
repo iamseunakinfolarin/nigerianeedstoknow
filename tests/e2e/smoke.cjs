@@ -78,6 +78,22 @@ async function phone(browser) {
   check(stillBacked.includes("You're asking this"), 'after a reload the page remembers you already asked');
   await page.screenshot({ path: path.join(outDir, '3b-question-full.png'), fullPage: true });
 
+  // The link-preview card: right tags, a real PNG, 1200 x 630, small enough for WhatsApp.
+  const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+  check(Boolean(ogImage && ogImage.endsWith('/og/q/2.png')), 'question page points its preview at its own card');
+  const cardUrl = `${base}/og/q/2.png`;
+  const cardRes = await page.request.get(cardUrl);
+  const card = await cardRes.body();
+  const isPng = card.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const [w, h] = [card.readUInt32BE(16), card.readUInt32BE(20)];
+  check(cardRes.status() === 200 && isPng, 'the card is a PNG');
+  check(w === 1200 && h === 630, `the card is 1200 x 630 (${w} x ${h})`);
+  check(card.length < 300 * 1024, `the card is under WhatsApp's 300 KB limit (${Math.round(card.length / 1024)} KB)`);
+  fs.writeFileSync(path.join(outDir, '7-card.png'), card);
+  check((await page.request.get(`${base}/og/q/36.png`)).status() === 404, 'no card for a question still in review');
+  const homeOg = await (await page.request.get(`${base}/`)).text();
+  check(homeOg.includes('/og/home.png'), 'home page has a preview card too');
+
   // A frozen question with an integrity note, and a demoted one.
   await page.goto(`${base}/q/8`, { waitUntil: 'load' });
   check((await page.locator('.note').count()) >= 1, 'frozen question shows its integrity note');

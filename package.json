@@ -8,14 +8,17 @@
     "preview": "astro preview",
     "dev:api": "node scripts/dev-api.mjs",
     "test:db": "tests/db/run.sh",
-    "test:e2e": "node tests/e2e/smoke.cjs"
+    "test:e2e": "node tests/e2e/smoke.cjs",
+    "build:fonts": "node scripts/build-fonts.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.8",
+    "@cf-wasm/og": "0.5.0",
     "@supabase/supabase-js": "2.119.1",
     "astro": "7.4.12"
   },
   "devDependencies": {
+    "@fontsource/inter": "5.2.8",
     "pg": "8.23.1",
     "wrangler": "4.165.0"
   }

@@ -27,7 +27,13 @@ const url = questionUrl(config.siteUrl, q.id);
 const open = race.status === 'open' && new Date(race.handover_at).getTime() > Date.now();
 const description = `${peopleAsking(q.backing_count)}. Add your name, and see if the candidates answer.`;
 ---
-<Base title={q.text} description={description} path={`/q/${q.id}`}>
+<Base
+  title={q.text}
+  description={description}
+  path={`/q/${q.id}`}
+  image={`${config.siteUrl}/og/q/${q.id}.png`}
+  imageAlt={`Nigeria wants to know: ${q.text} ${peopleAsking(q.backing_count)}.`}
+>
   <article>
     <p class="eyebrow">
       {raceName(race)}

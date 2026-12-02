@@ -21,6 +21,9 @@ export default defineConfig({
     '/': page,
     '/q/[id]': page,
     '/search': page,
+    // Cards cost real processor time to draw, so the edge keeps them longer than pages.
+    '/og/q/[id].png': { maxAge: 300, swr: 3600 },
+    '/og/home.png': { maxAge: 86400, swr: 86400 },
     '/api/counts': counts,
     '/api/questions/[id]/count': counts,
     '/api/similar': { maxAge: 60, swr: 60 },

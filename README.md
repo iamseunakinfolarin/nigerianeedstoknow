@@ -12,7 +12,7 @@ Phase 1, built and tested locally, not yet deployed:
 2. Public pages: home, question, ask, search, rules, how counting works, about, partners,
    privacy (draft), your questions. Done.
 3. Adding a name: device cookie, bot check, limits, live counts. Done.
-4. Share cards (link-preview images). Next.
+4. Share cards (link-preview images). Done.
 5. Moderation area with two-step sign-in.
 6. Integrity view and alerts.
 7. Load test.
