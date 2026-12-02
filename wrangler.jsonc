@@ -4,12 +4,13 @@
   "compatibility_date": "2026-11-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Public settings. Secrets (SUPABASE_SECRET_KEY, TURNSTILE_SECRET_KEY) are set with
+  // Public settings: the Supabase URL, its publishable key and the Turnstile site key all
+  // appear in the page or the browser by design. Secrets (SUPABASE_SECRET_KEY, TURNSTILE_SECRET_KEY) are set with
   // `wrangler secret put`, never committed. Local development reads .dev.vars instead.
   "vars": {
     "SITE_URL": "https://nigeriawantstoknow.ng",
-    "SUPABASE_URL": "",
-    "SUPABASE_PUBLISHABLE_KEY": "",
-    "TURNSTILE_SITE_KEY": ""
+    "SUPABASE_URL": "https://bgfdvegwnzmwlwcfaowe.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_fO0-umof9IfR48iQ2OakIw_arMWUhBm",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGcQTc6i90AJSRSP"
   }
 }
