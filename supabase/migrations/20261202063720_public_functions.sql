@@ -228,7 +228,6 @@ create or replace function public.similar_questions(
 ) returns table (id bigint, text text, backing_count integer, score real)
 language sql stable security invoker
 set search_path = ''
-set pg_trgm.word_similarity_threshold = 0.3
 as $$
   with input as (
     select btrim(regexp_replace(
@@ -243,7 +242,7 @@ as $$
     and qn.status = 'published'
     and qn.demoted_at is null
     and char_length(input.q) >= 4
-    and input.q operator(extensions.<%) qn.text
+    and extensions.word_similarity(input.q, qn.text) >= 0.3
   order by score desc, qn.backing_count desc
   limit least(greatest(coalesce(p_limit, 5), 1), 20)
 $$;
