@@ -100,11 +100,22 @@ The runner stands in for Supabase's roles, default grants and auth functions
 (`tests/db/supabase_stubs.sql`), so the security rules are tested under the same
 conditions as on Supabase.
 
+## Preview site
+
+A second Worker, `nigeria-wants-to-know-preview`, uses a separate Supabase project that
+holds the sample data and Cloudflare's always-pass Turnstile test keys, so the real site
+and its database stay clean. Deploy it with `scripts/deploy-preview.sh`. Add that
+project's secret key as the Worker secret `SUPABASE_SECRET_KEY` so adding names works.
+
 ## Sample data
 
 `supabase/seed.sql` loads about 40 sample questions in English and Pidgin, roughly 50,000
 synthetic names and a fake burst of names on one question for the integrity view. It is
 for development and previews only. Never load it into production.
+
+`supabase/seed_candidates.sql` adds the 18 presidential candidates and running mates from
+INEC's official final list (October 2026), written the way INEC prints them. Candidate
+pages come in Phase 2; check the list against INEC again before launch.
 
 ## First admin
 
