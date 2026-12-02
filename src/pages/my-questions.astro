@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import { serverDb } from '../lib/db';
+import { deviceHash } from '../lib/device';
+import { lagosDate } from '../lib/format';
+
+// Personal to this device, so never cached.
+Astro.cache.set(false);
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+type Submission = {
+  id: number;
+  text: string;
+  status: 'in_review' | 'published' | 'declined' | 'merged' | 'selected' | 'sent';
+  decline_rule: string | null;
+  decline_note: string | null;
+  merged_into_id: number | null;
+  created_at: string;
+};
+
+const rules: Record<string, string> = {
+  not_policy: 'It is not a policy question.',
+  not_for_every_candidate: 'Not every candidate can answer it.',
+  allegation: 'It makes an accusation against a person.',
+  hate_speech: 'It contains hate speech.',
+  threat: 'It contains a threat.',
+  personal_info: 'It shares personal information.',
+  not_a_question: 'It is not a question.',
+};
+
+const device = await deviceHash(Astro.cookies, Astro.url, false);
+let submissions: Submission[] = [];
+if (device) {
+  const { data } = await serverDb().rpc('my_submissions', { p_device: device });
+  submissions = (data as Submission[]) ?? [];
+}
+const justSent = Astro.url.searchParams.has('sent');
+---
+<Base title="Your questions" noindex>
+  <h1>Your questions</h1>
+  {justSent && (
+    <p class="notice">
+      <strong>Thank you. Your question is with the moderators.</strong>
+      Most questions are checked within a few hours. Check back here to see what happened to it.
+    </p>
+  )}
+  {submissions.length === 0 ? (
+    <p class="card empty">Questions you suggest from this phone will show here. <a href="/ask">Ask one.</a></p>
+  ) : (
+    <ul class="status-list">
+      {submissions.map((s) => (
+        <li class="card">
+          <p class="q">{s.text}</p>
+          {s.status === 'in_review' && <p class="hint" style="text-align:left;margin:0">Waiting for a moderator · sent {lagosDate(s.created_at)}</p>}
+          {(s.status === 'published' || s.status === 'selected' || s.status === 'sent') && (
+            <p style="margin:0">Published. <a href={`/q/${s.id}`}>See it and share it</a>.</p>
+          )}
+          {s.status === 'merged' && s.merged_into_id && (
+            <p style="margin:0">Someone had already asked this. Your question and its names were joined to <a href={`/q/${s.merged_into_id}`}>the same question</a>.</p>
+          )}
+          {s.status === 'declined' && (
+            <p style="margin:0">
+              Not published. {rules[s.decline_rule ?? ''] ?? ''} {s.decline_note}{' '}
+              <a href="/rules">Read the rules</a>, then try asking it another way.
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  )}
+</Base>

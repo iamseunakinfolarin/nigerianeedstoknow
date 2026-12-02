@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nigeria-wants-to-know",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Public settings. Secrets (SUPABASE_SECRET_KEY, TURNSTILE_SECRET_KEY) are set with
+  // `wrangler secret put`, never committed. Local development reads .dev.vars instead.
+  "vars": {
+    "SITE_URL": "https://nigeriawantstoknow.ng",
+    "SUPABASE_URL": "",
+    "SUPABASE_PUBLISHABLE_KEY": "",
+    "TURNSTILE_SITE_KEY": ""
+  }
+}

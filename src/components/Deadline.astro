@@ -1,0 +1,49 @@
+---
+import { lagosClock, lagosDayName, timeLeft } from '../lib/format';
+
+interface Props {
+  handoverAt: string;
+}
+
+const { handoverAt } = Astro.props;
+const left = timeLeft(handoverAt);
+---
+<div class="deadline" role="note">
+  <span aria-hidden="true">⏳</span>
+  <span>
+    {left ? (
+      <>
+        <strong data-time-left={handoverAt}>{left}</strong> left. On {lagosDayName(handoverAt)} at
+        {' '}{lagosClock(handoverAt)} (Lagos time), the top 5 questions go to every presidential candidate.
+      </>
+    ) : (
+      <>Names are closed. The top questions have gone to the candidates.</>
+    )}
+  </span>
+</div>
+
+<script>
+  // Keeps the countdown current without reloading. The page works without it.
+  const units = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  function tick() {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-time-left]')) {
+      const ms = new Date(el.dataset.timeLeft!).getTime() - Date.now();
+      if (ms <= 0) {
+        el.textContent = 'No time';
+        continue;
+      }
+      const minutes = Math.floor(ms / 60000);
+      const days = Math.floor(minutes / 1440);
+      const hours = Math.floor((minutes % 1440) / 60);
+      const mins = minutes % 60;
+      el.textContent =
+        days > 0
+          ? hours > 0 ? `${units(days, 'day')}, ${units(hours, 'hour')}` : units(days, 'day')
+          : hours > 0
+            ? `${units(hours, 'hour')}, ${units(mins, 'minute')}`
+            : mins > 0 ? units(mins, 'minute') : 'Less than a minute';
+    }
+  }
+  tick();
+  setInterval(tick, 30000);
+</script>

@@ -15,10 +15,12 @@ revoke all on all functions in schema public from public, anon, authenticated;
 revoke all on all tables in schema private from public, anon, authenticated, service_role;
 revoke all on all functions in schema private from public, anon, authenticated, service_role;
 
--- New objects stay private until a migration grants access.
+-- New objects stay private until a migration grants access. Postgres lets everyone
+-- execute new functions by default, and that can only be turned off globally.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
-alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+alter default privileges revoke execute on functions from public;
 
 alter table public.states enable row level security;
 alter table public.races enable row level security;

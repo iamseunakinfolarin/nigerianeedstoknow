@@ -6,8 +6,52 @@ questions for the candidates and add their names to the ones they want answered.
 
 ## Status
 
-Phase 1, step 1 of 7: the database. Schema, security rules, functions, scheduled jobs,
-sample data and tests are done. The website comes next.
+Phase 1, built and tested locally, not yet deployed:
+
+1. Database: schema, security rules, functions, scheduled jobs, sample data, tests. Done.
+2. Public pages: home, question, ask, search, rules, how counting works, about, partners,
+   privacy (draft), your questions. Done.
+3. Adding a name: device cookie, bot check, limits, live counts. Done.
+4. Share cards (link-preview images). Next.
+5. Moderation area with two-step sign-in.
+6. Integrity view and alerts.
+7. Load test.
+
+## Website
+
+Astro 7 on Cloudflare Workers, server-rendered with almost no JavaScript (a page is about
+7 KB compressed). Public pages are cached at Cloudflare's edge for 30 seconds and live
+counts for 15, so most views never reach the database. Each page loads its data with one
+database function call (`board`, `question_page`, `live_counts`, `question_count`).
+
+Adding a name (`/api/back`) and suggesting a question (`/api/ask`) check Cloudflare
+Turnstile on the server, then call the database with the secret key. The device cookie is
+set only there, so cached pages are the same for everyone.
+
+## Local development
+
+Needs Node 22+ and PostgreSQL 16+ running locally.
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+NWTK_TEST_DB=nwtk_dev tests/db/run.sh --seed   # creates the dev database with sample data
+npm run dev:api                                 # local stand-in for Supabase's API and jobs
+npm run dev                                     # http://localhost:4321
+```
+
+`scripts/dev-api.mjs` stands in for Supabase locally: it runs each database function as
+the role the key maps to (publishable key to `anon`, secret key to `service_role`), so
+row-level security applies exactly as in production, and it runs the scheduled jobs.
+Locally the bot check is skipped with `TURNSTILE_*=dev-bypass`, which the server refuses
+unless the site runs on localhost.
+
+To check the production build on a simulated low-cost Android phone (slow CPU, slow 3G):
+
+```bash
+npm run build && npx astro preview --port 4322
+npm run test:e2e -- http://127.0.0.1:4322 ./screenshots
+```
 
 ## Database
 
@@ -43,7 +87,7 @@ Key rules, all enforced inside the database:
 
 Limits and alert thresholds live in `private.settings` and can be tuned without a migration.
 
-## Tests
+## Database tests
 
 Requires a local PostgreSQL 16+ server.
 

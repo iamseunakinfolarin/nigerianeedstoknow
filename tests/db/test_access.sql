@@ -103,6 +103,13 @@ begin
   where table_schema = 'public' and data_type in ('inet', 'cidr');
   perform tests.eq(v_n, 0, 'no table stores IP addresses');
 
+  -- A function added later is not callable by the public until a migration grants it.
+  execute 'create function public.tmp_new_function() returns int language sql as $f$ select 1 $f$';
+  perform tests.as_anon();
+  perform tests.raises('select public.tmp_new_function()', '42501',
+    'new functions are private by default');
+  perform tests.as_postgres();
+
   -- Every table in public has row-level security on.
   select count(*) into v_n from pg_tables
   where schemaname = 'public' and not rowsecurity;

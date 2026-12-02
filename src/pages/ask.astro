@@ -1,0 +1,178 @@
+---
+import Base from '../layouts/Base.astro';
+import { getBoard } from '../lib/db';
+import { config } from '../lib/config';
+import { lagosClock, lagosDayName } from '../lib/format';
+
+const board = await getBoard(undefined, 1);
+if (!board) {
+  return new Response('No open race', { status: 503 });
+}
+const { race } = board;
+const open = race.status === 'open' && new Date(race.handover_at).getTime() > Date.now();
+---
+<Base title="Ask a question" description="Suggest a question for every 2027 presidential candidate.">
+  <h1>Ask a question</h1>
+  {open ? (
+    <>
+      <p class="lede">
+        One question for every presidential candidate, in English or Pidgin. A moderator
+        checks it against the <a href="/rules">rules</a> before it appears.
+      </p>
+
+      <form class="ask-form" method="post" action="/api/ask" data-ask data-race={race.id}
+            data-sitekey={config.turnstileSiteKey}>
+        <input type="hidden" name="race_id" value={race.id} />
+        <div class="field">
+          <label for="text">Your question</label>
+          <textarea id="text" name="text" rows="4" minlength="10" maxlength="200" required
+                    placeholder="How will you…"></textarea>
+          <div class="field-foot">
+            <span>Policy questions only. No accusations against anyone.</span>
+            <span><span data-chars>0</span>/200</span>
+          </div>
+        </div>
+
+        <div class="card similar" data-similar hidden aria-live="polite">
+          <h2>Already being asked</h2>
+          <p class="hint" style="text-align:left;margin:0">
+            Names count more on one question than spread over many. If one of these says it,
+            add your name there instead.
+          </p>
+          <ul data-similar-list></ul>
+        </div>
+
+        <fieldset>
+          <legend>Language</legend>
+          <div class="choice">
+            <label><input type="radio" name="language" value="en" checked /> English</label>
+            <label><input type="radio" name="language" value="pcm" /> Pidgin</label>
+          </div>
+        </fieldset>
+
+        <div data-turnstile hidden></div>
+        <button class="btn btn-primary btn-block" type="submit" data-ask-button>Send for review</button>
+        <p class="hint" data-ask-status role="status" aria-live="polite">
+          No sign-up. Questions close on {lagosDayName(race.handover_at)} at {lagosClock(race.handover_at)}, Lagos time.
+        </p>
+      </form>
+    </>
+  ) : (
+    <p class="notice">Questions are closed for this race.</p>
+  )}
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-ask]');
+  if (form) setUp(form);
+
+  function setUp(form: HTMLFormElement) {
+    const textarea = form.querySelector<HTMLTextAreaElement>('textarea')!;
+    const chars = form.querySelector<HTMLElement>('[data-chars]')!;
+    const box = form.querySelector<HTMLElement>('[data-similar]')!;
+    const list = form.querySelector<HTMLUListElement>('[data-similar-list]')!;
+    const button = form.querySelector<HTMLButtonElement>('[data-ask-button]')!;
+    const status = form.querySelector<HTMLElement>('[data-ask-status]')!;
+    const race = form.dataset.race!;
+    const sitekey = form.dataset.sitekey!;
+    const format = new Intl.NumberFormat('en-NG');
+    let timer: number | undefined;
+    let lastQuery = '';
+
+    function render(questions: { id: number; text: string; backing_count: number }[]) {
+      list.replaceChildren();
+      for (const q of questions) {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = q.text;
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = `${format.format(q.backing_count)} ${q.backing_count === 1 ? 'person is' : 'people are'} asking`;
+        const link = document.createElement('a');
+        link.className = 'btn btn-quiet btn-small';
+        link.href = `/q/${q.id}`;
+        link.textContent = 'Add your name instead';
+        li.append(text, count, link);
+        list.append(li);
+      }
+      box.hidden = questions.length === 0;
+    }
+
+    textarea.addEventListener('input', () => {
+      chars.textContent = String(textarea.value.length);
+      clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        const q = textarea.value.trim();
+        if (q.length < 12 || q === lastQuery) return;
+        lastQuery = q;
+        try {
+          const res = await fetch(`/api/similar?race=${race}&q=${encodeURIComponent(q)}`);
+          if (res.ok) render((await res.json()).questions ?? []);
+        } catch {
+          // Suggestions are a help, not a requirement.
+        }
+      }, 450);
+    });
+
+    let turnstileReady: Promise<void> | undefined;
+    function token(): Promise<string> {
+      if (sitekey.startsWith('dev-bypass')) return Promise.resolve('dev-bypass');
+      turnstileReady ??= new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Could not load the bot check'));
+        document.head.appendChild(s);
+      });
+      return turnstileReady.then(() => new Promise<string>((resolve, reject) => {
+        const holder = form.querySelector<HTMLElement>('[data-turnstile]')!;
+        holder.hidden = false;
+        holder.replaceChildren();
+        (window as any).turnstile.render(holder, {
+          sitekey,
+          callback: resolve,
+          'error-callback': () => reject(new Error('The bot check failed')),
+          appearance: 'interaction-only',
+        });
+      }));
+    }
+
+    const messages: Record<string, string> = {
+      too_short: 'Your question needs at least 10 characters.',
+      too_long: 'Your question can be at most 200 characters.',
+      device_limit: "You've suggested 5 questions today. Please come back tomorrow.",
+      busy: 'Many questions are coming from your network right now. Please try again shortly.',
+      closed: 'Questions are closed for this race.',
+      bot_check: "We couldn't confirm you're not a bot. Please try again.",
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      try {
+        const res = await fetch('/api/ask', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            race_id: Number(race),
+            text: textarea.value,
+            language: (form.querySelector('input[name="language"]:checked') as HTMLInputElement).value,
+            turnstile: await token(),
+          }),
+        });
+        const result = await res.json();
+        if (result.ok) {
+          window.location.href = '/my-questions?sent=1';
+          return;
+        }
+        status.textContent = messages[result.reason] ?? 'Something went wrong. Please try again.';
+      } catch {
+        status.textContent = 'Something went wrong. Check your connection and try again.';
+      }
+      button.disabled = false;
+      button.textContent = 'Send for review';
+    });
+  }
+</script>

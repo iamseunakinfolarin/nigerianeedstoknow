@@ -1,0 +1,39 @@
+---
+// Refreshes every [data-count-for] number on the page from a cached counts endpoint,
+// every 20 seconds while the page is visible. Without JavaScript the numbers are
+// simply as fresh as the page.
+interface Props {
+  endpoint: string;
+}
+
+const { endpoint } = Astro.props;
+---
+<div data-live-counts={endpoint} hidden></div>
+
+<script>
+  const format = new Intl.NumberFormat('en-NG');
+  const holder = document.querySelector<HTMLElement>('[data-live-counts]');
+  const endpoint = holder?.dataset.liveCounts;
+
+  async function refresh() {
+    if (!endpoint || document.visibilityState !== 'visible') return;
+    try {
+      const res = await fetch(endpoint, { headers: { accept: 'application/json' } });
+      if (!res.ok) return;
+      const data = (await res.json()) as { counts: Record<string, number> };
+      for (const [id, count] of Object.entries(data.counts ?? {})) {
+        const el = document.querySelector(`[data-count-for="${id}"]`);
+        if (!el) continue;
+        const text = format.format(count);
+        if (el.textContent !== text) el.textContent = text;
+        const label = document.querySelector(`[data-count-label-for="${id}"]`);
+        if (label) label.textContent = count === 1 ? 'person is asking' : 'people are asking';
+      }
+    } catch {
+      // Offline or slow: try again next time.
+    }
+  }
+
+  setInterval(refresh, 20000);
+  document.addEventListener('visibilitychange', refresh);
+</script>

@@ -1,0 +1,32 @@
+---
+import { formatCount } from '../lib/format';
+
+interface Props {
+  states: { code: string; name: string; count: number }[];
+  total: number;
+}
+
+const { states, total } = Astro.props;
+const shown = states.slice(0, 8);
+const said = states.reduce((sum, s) => sum + s.count, 0);
+const notSaid = Math.max(total - said, 0);
+const max = shown[0]?.count ?? 1;
+---
+{shown.length > 0 && (
+  <section class="card panel" aria-labelledby="states-heading">
+    <h2 id="states-heading">Where people said they are</h2>
+    <ul class="bars">
+      {shown.map((s) => (
+        <li>
+          <span>{s.name}</span>
+          <span class="bar" aria-hidden="true"><span style={`width:${Math.max((s.count / max) * 100, 3)}%`}></span></span>
+          <span class="n">{formatCount(s.count)}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="hint">
+      {states.length > shown.length && <>And {states.length - shown.length} more states. </>}
+      {formatCount(notSaid)} chose not to say. Saying is optional.
+    </p>
+  </section>
+)}

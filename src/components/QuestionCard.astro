@@ -1,0 +1,23 @@
+---
+import { formatCount } from '../lib/format';
+import type { RankedQuestion } from '../lib/db';
+
+interface Props {
+  question: RankedQuestion;
+  rank: number;
+}
+
+const { question: q, rank } = Astro.props;
+---
+<li class="card q-card">
+  <span class="q-rank" aria-label={`Number ${rank}`}>{rank}</span>
+  <a class="q-text" href={`/q/${q.id}`} lang={q.language === 'pcm' ? 'pcm' : undefined}>{q.text}</a>
+  <p class="q-meta">
+    <span class="count">
+      <strong data-count-for={q.id}>{formatCount(q.backing_count)}</strong>{' '}
+      <span data-count-label-for={q.id}>{q.backing_count === 1 ? 'person is asking' : 'people are asking'}</span>
+    </span>
+    {q.language === 'pcm' && <span class="tag">Pidgin</span>}
+    {q.frozen && <span class="tag tag-frozen">Paused for checks</span>}
+  </p>
+</li>

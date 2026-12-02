@@ -1,0 +1,197 @@
+---
+import { config } from '../lib/config';
+
+interface Props {
+  questionId: number;
+  raceId: number;
+  open: boolean;
+  frozen: boolean;
+}
+
+const { questionId, raceId, open, frozen } = Astro.props;
+const states = [
+  ['AB', 'Abia'], ['AD', 'Adamawa'], ['AK', 'Akwa Ibom'], ['AN', 'Anambra'], ['BA', 'Bauchi'],
+  ['BY', 'Bayelsa'], ['BE', 'Benue'], ['BO', 'Borno'], ['CR', 'Cross River'], ['DE', 'Delta'],
+  ['EB', 'Ebonyi'], ['ED', 'Edo'], ['EK', 'Ekiti'], ['EN', 'Enugu'], ['FC', 'FCT (Abuja)'],
+  ['GO', 'Gombe'], ['IM', 'Imo'], ['JI', 'Jigawa'], ['KD', 'Kaduna'], ['KN', 'Kano'],
+  ['KT', 'Katsina'], ['KE', 'Kebbi'], ['KO', 'Kogi'], ['KW', 'Kwara'], ['LA', 'Lagos'],
+  ['NA', 'Nasarawa'], ['NI', 'Niger'], ['OG', 'Ogun'], ['ON', 'Ondo'], ['OS', 'Osun'],
+  ['OY', 'Oyo'], ['PL', 'Plateau'], ['RI', 'Rivers'], ['SO', 'Sokoto'], ['TA', 'Taraba'],
+  ['YO', 'Yobe'], ['ZA', 'Zamfara'],
+];
+const siteKey = config.turnstileSiteKey;
+---
+{open && !frozen ? (
+  <form class="card panel asking" method="post" action="/api/back"
+        data-asking data-question={questionId} data-race={raceId} data-sitekey={siteKey}>
+    <input type="hidden" name="question_id" value={questionId} />
+    <div class="field" data-state-field>
+      <label for="state">Which state are you in? <span class="hint-inline">(optional)</span></label>
+      <select id="state" name="state">
+        <option value="">Prefer not to say</option>
+        {states.map(([code, name]) => <option value={code}>{name}</option>)}
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" data-asking-button>
+      I'm asking this too
+    </button>
+    <div data-turnstile hidden></div>
+    <p class="hint" data-asking-status role="status" aria-live="polite">
+      No sign-up. One name per phone, on up to 3 questions.
+    </p>
+    <noscript><p class="hint">Please turn on JavaScript to add your name. It runs a quick check that you're not a bot.</p></noscript>
+  </form>
+) : (
+  <p class="notice">
+    {frozen
+      ? 'New names are paused on this question while it is checked. Names already added still count.'
+      : 'Names are closed for this race.'}
+  </p>
+)}
+
+<script>
+  type Result = { ok: boolean; reason?: string; count?: number; backed?: number[] };
+
+  const form = document.querySelector<HTMLFormElement>('[data-asking]');
+  if (form) setUp(form);
+
+  function setUp(form: HTMLFormElement) {
+    const questionId = Number(form.dataset.question);
+    const raceId = form.dataset.race!;
+    const button = form.querySelector<HTMLButtonElement>('[data-asking-button]')!;
+    const status = form.querySelector<HTMLElement>('[data-asking-status]')!;
+    const stateField = form.querySelector<HTMLElement>('[data-state-field]')!;
+    const select = form.querySelector<HTMLSelectElement>('select[name="state"]')!;
+    const storeKey = `nwtk:backed:${raceId}`;
+    const format = new Intl.NumberFormat('en-NG');
+
+    const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch {} };
+    const backed = (): number[] => { try { return JSON.parse(read(storeKey) ?? '[]'); } catch { return []; } };
+
+    const savedState = read('nwtk:state');
+    if (savedState) select.value = savedState;
+
+    function showBacked() {
+      stateField.hidden = true;
+      button.textContent = "You're asking this";
+      button.disabled = true;
+      status.innerHTML = 'Thank you. Now share it: more names, more pressure. ' +
+        '<button type="button" class="linkish" data-remove>Remove my name</button>';
+      status.querySelector('[data-remove]')?.addEventListener('click', remove);
+    }
+
+    function setCount(count?: number) {
+      if (typeof count !== 'number') return;
+      const el = document.querySelector(`[data-count-for="${questionId}"]`);
+      if (el) el.textContent = format.format(count);
+      const label = document.querySelector(`[data-count-label-for="${questionId}"]`);
+      if (label) label.textContent = count === 1 ? 'person is asking' : 'people are asking';
+    }
+
+    if (backed().includes(questionId)) showBacked();
+
+    // Turnstile, loaded only when someone is about to tap.
+    let turnstileReady: Promise<void> | undefined;
+    let widgetId: string | undefined;
+    const sitekey = form.dataset.sitekey!;
+    const isDevBypass = sitekey.startsWith('dev-bypass');
+
+    function loadTurnstile(): Promise<void> {
+      if (isDevBypass) return Promise.resolve();
+      turnstileReady ??= new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Could not load the bot check'));
+        document.head.appendChild(s);
+      });
+      return turnstileReady;
+    }
+
+    async function token(): Promise<string> {
+      if (isDevBypass) return 'dev-bypass';
+      await loadTurnstile();
+      const ts = (window as any).turnstile;
+      const holder = form.querySelector<HTMLElement>('[data-turnstile]')!;
+      holder.hidden = false;
+      return new Promise((resolve, reject) => {
+        if (widgetId !== undefined) ts.remove(widgetId);
+        widgetId = ts.render(holder, {
+          sitekey,
+          callback: (t: string) => resolve(t),
+          'error-callback': () => reject(new Error('The bot check failed')),
+          appearance: 'interaction-only',
+        });
+      });
+    }
+
+    new IntersectionObserver((entries, obs) => {
+      if (entries.some((e) => e.isIntersecting)) { loadTurnstile().catch(() => {}); obs.disconnect(); }
+    }).observe(button);
+
+    const messages: Record<string, string> = {
+      already: "You're already asking this one.",
+      limit: "You've added your name to 3 questions in this race. Remove it from one to back this.",
+      frozen: 'New names are paused on this question while it is checked.',
+      closed: 'Names are closed for this race.',
+      not_open: 'This question is not open for names.',
+      busy: 'A lot of people on your network are adding names right now. Please try again in a minute.',
+      bot_check: "We couldn't confirm you're not a bot. Please try again.",
+    };
+
+    async function post(path: string, body: Record<string, unknown>): Promise<Result> {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return res.json();
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      button.textContent = 'Adding your name…';
+      try {
+        const turnstile = await token();
+        const result = await post('/api/back', {
+          question_id: questionId,
+          state: select.value || null,
+          turnstile,
+        });
+        if (result.backed) write(storeKey, JSON.stringify(result.backed));
+        if (select.value) write('nwtk:state', select.value);
+        if (result.ok || result.reason === 'already') {
+          setCount(result.count);
+          showBacked();
+          return;
+        }
+        status.textContent = messages[result.reason ?? ''] ?? 'Something went wrong. Please try again.';
+      } catch {
+        status.textContent = 'Something went wrong. Check your connection and try again.';
+      }
+      button.disabled = false;
+      button.textContent = "I'm asking this too";
+    });
+
+    async function remove() {
+      status.textContent = 'Removing your name…';
+      try {
+        const result = await post('/api/unback', { question_id: questionId });
+        if (result.backed) write(storeKey, JSON.stringify(result.backed));
+        if (result.ok || result.reason === 'not_backed') {
+          stateField.hidden = false;
+          button.disabled = false;
+          button.textContent = "I'm asking this too";
+          status.textContent = 'Your name was removed. You can back another question.';
+          return;
+        }
+        status.textContent = messages[result.reason ?? ''] ?? 'Something went wrong. Please try again.';
+      } catch {
+        status.textContent = 'Something went wrong. Check your connection and try again.';
+      }
+    }
+  }
+</script>

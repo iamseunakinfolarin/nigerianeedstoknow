@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="How counting works" description="One name per device, a bot check, and moderators who publish their reasons.">
+  <article class="prose">
+    <h1>How counting works</h1>
+    <p class="lede">
+      "People asking" is the number of phones and computers that added a name to a question.
+      It is not a count of verified voters, and we never call it that.
+    </p>
+
+    <h2>One name per device</h2>
+    <ul>
+      <li>
+        When you add your name, your browser gets a random code. We store only a scrambled
+        version of it, which can't be turned back into the code or traced to you.
+      </li>
+      <li>Each device can add one name to a question, on up to 3 questions in a race.</li>
+      <li>You can remove your name until the questions are sent, and back another one instead.</li>
+      <li>
+        Clearing your browser or using another phone creates a new code. That is the price of
+        not asking anyone to sign up, and it is why we watch for unusual activity.
+      </li>
+    </ul>
+
+    <h2>Keeping out bots and mass faking</h2>
+    <ul>
+      <li>An invisible check from Cloudflare confirms that a person, not a program, is tapping.</li>
+      <li>There are limits on how many names can come from one device and one network.</li>
+      <li>
+        We watch for sudden spikes and for bursts of names from one network. When we see one,
+        moderators can pause new names on that question while they check, and they post a
+        note on the question saying so.
+      </li>
+      <li>
+        Many people in Nigeria share one internet address on mobile networks, so a busy network
+        is not proof of cheating. A person looks at every alert.
+      </li>
+    </ul>
+
+    <h2>Counts update within a minute</h2>
+    <p>
+      Counts on the site refresh while you watch. A new name shows up for everyone in under a
+      minute.
+    </p>
+
+    <h2>What happens at the deadline</h2>
+    <p>
+      At noon on 16 December, Lagos time, names close for the presidential race. The top 5
+      questions go to every presidential candidate on the same day, with the same deadline and
+      through the same channel. Their answers will be published here. A candidate who doesn't
+      answer will be shown as an empty chair.
+    </p>
+
+    <h2>What we store</h2>
+    <p>
+      The scrambled device code, a scrambled code for your network (made with a key that changes
+      every day and is then deleted), the state if you chose to share it, and the time. No
+      names, phone numbers, emails or internet addresses. See the <a href="/privacy">privacy notice</a>.
+    </p>
+  </article>
+</Base>

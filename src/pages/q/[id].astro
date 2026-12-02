@@ -1,0 +1,84 @@
+---
+import Base from '../../layouts/Base.astro';
+import AskingButton from '../../components/AskingButton.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import StateBars from '../../components/StateBars.astro';
+import LiveCounts from '../../components/LiveCounts.astro';
+import { getQuestionPage } from '../../lib/db';
+import { config } from '../../lib/config';
+import { formatCount, lagosClock, lagosDate, lagosDayName, peopleAsking, raceName } from '../../lib/format';
+import { questionUrl } from '../../lib/share';
+
+const id = Number(Astro.params.id);
+if (!Number.isSafeInteger(id) || id <= 0) {
+  return new Response(null, { status: 404 });
+}
+
+const data = await getQuestionPage(id);
+if (!data) {
+  return Astro.rewrite('/404');
+}
+const { question: q, race, rank, states, notes } = data;
+if (q.status === 'merged' && q.merged_into_id) {
+  return Astro.redirect(`/q/${q.merged_into_id}`, 301);
+}
+
+const url = questionUrl(config.siteUrl, q.id);
+const open = race.status === 'open' && new Date(race.handover_at).getTime() > Date.now();
+const description = `${peopleAsking(q.backing_count)}. Add your name, and see if the candidates answer.`;
+---
+<Base title={q.text} description={description} path={`/q/${q.id}`}>
+  <article>
+    <p class="eyebrow">
+      {raceName(race)}
+      {rank && <> · Number {rank}</>}
+      {q.language === 'pcm' && <> · Pidgin</>}
+    </p>
+    <h1 class="q-title" lang={q.language === 'pcm' ? 'pcm' : undefined}>{q.text}</h1>
+    <p class="big-count">
+      <strong data-count-for={q.id}>{formatCount(q.backing_count)}</strong>{' '}
+      <span data-count-label-for={q.id}>{q.backing_count === 1 ? 'person is asking' : 'people are asking'}</span>
+    </p>
+
+    {q.demoted && (
+      <div class="notice notice-warn">
+        <strong>Moved out of the ranking</strong>
+        <p>{q.demote_reason}</p>
+      </div>
+    )}
+    {q.status === 'selected' && (
+      <p class="notice"><strong>Selected.</strong> This question is among the top questions going to every candidate.</p>
+    )}
+    {q.status === 'sent' && (
+      <p class="notice"><strong>Sent to every candidate.</strong> Their answers will be published here.</p>
+    )}
+
+    <AskingButton questionId={q.id} raceId={race.id} open={open} frozen={q.frozen} />
+
+    <ShareButtons url={url} question={q.text} count={q.backing_count} />
+
+    {notes.length > 0 && (
+      <section class="card panel" aria-labelledby="notes-heading">
+        <h2 id="notes-heading">Integrity notes</h2>
+        {notes.map((n) => (
+          <div class="note">
+            <p>{n.body}</p>
+            <time datetime={n.created_at}>{lagosDate(n.created_at)}, {lagosClock(n.created_at)}</time>
+          </div>
+        ))}
+      </section>
+    )}
+
+    <StateBars states={states} total={q.backing_count} />
+
+    {open && (
+      <p class="hint">
+        Names close on {lagosDayName(race.handover_at)} at {lagosClock(race.handover_at)}, Lagos time.
+        Then the top 5 questions go to every presidential candidate.{' '}
+        <a href="/how-counting-works">How counting works</a>.
+      </p>
+    )}
+  </article>
+
+  <LiveCounts endpoint={`/api/questions/${q.id}/count`} />
+</Base>

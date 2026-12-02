@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { findSimilar, getBoard } from '../lib/db';
+import { peopleAsking } from '../lib/format';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 200);
+const board = await getBoard(undefined, 1);
+const results = board && q.length >= 4 ? await findSimilar(board.race.id, q, 20) : [];
+---
+<Base title={q ? `Search: ${q}` : 'Search'} noindex>
+  <h1>Search questions</h1>
+  <form class="search" action="/search" role="search" style="margin-bottom:20px">
+    <label class="visually-hidden" for="q">Search questions</label>
+    <input id="q" type="search" name="q" value={q} placeholder="For example: electricity" autocomplete="off" />
+    <button class="btn btn-quiet btn-small" type="submit">Search</button>
+  </form>
+
+  {q.length >= 4 && (
+    results.length > 0 ? (
+      <ul class="status-list">
+        {results.map((r) => (
+          <li class="card">
+            <p class="q"><a href={`/q/${r.id}`}>{r.text}</a></p>
+            <p class="hint" style="text-align:left;margin:0">{peopleAsking(r.backing_count)}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="card empty">Nobody has asked that yet. <a href="/ask">Ask it.</a></p>
+    )
+  )}
+  {q.length > 0 && q.length < 4 && <p class="hint" style="text-align:left">Type at least 4 letters.</p>}
+</Base>

@@ -1,0 +1,85 @@
+---
+import '../styles/global.css';
+import BrandMark from '../components/BrandMark.astro';
+import { config } from '../lib/config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Path for the canonical URL, e.g. "/q/12". Defaults to the current path. */
+  path?: string;
+  /** Absolute URL of the link-preview image. */
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+}
+
+const site = config.siteUrl;
+const {
+  title,
+  description = 'Ask the 2027 candidates. Add your name. See who answers.',
+  path = Astro.url.pathname,
+  image,
+  imageAlt,
+  noindex = false,
+} = Astro.props;
+
+const name = 'Nigeria Wants to Know';
+const fullTitle = title ? `${title} | ${name}` : `${name}: ask the 2027 candidates`;
+const canonical = `${site}${path}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0a6b4b" />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <meta property="og:site_name" content={name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title ?? name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={image} />}
+    {image && <meta property="og:image:width" content="1200" />}
+    {image && <meta property="og:image:height" content="630" />}
+    {image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <BrandMark />
+          <span>{name}</span>
+        </a>
+        <a class="btn btn-primary btn-small" href="/ask">Ask</a>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav aria-label="About this site">
+          <a href="/rules">Rules</a>
+          <a href="/how-counting-works">How counting works</a>
+          <a href="/about">About</a>
+          <a href="/partners">Partners</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <p>
+          Run by the GrassRoot News Project (GNP) with support from{' '}
+          <a href="/partners">partner newsrooms</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
